@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Room B-204 availability</title>
+<style>
+:root{--ink:#16242f;--muted:#51606c;--bg:#eef2f5;--panel:#fff;--line:#c9d3db;--booked:#6a7b88;--ok:#17694f;--bad:#a8321f;--accent:#1d4e6e;
+--font:"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+@media (prefers-color-scheme:dark){:root{--ink:#e6edf2;--muted:#a1b0bc;--bg:#101a21;--panel:#17242d;--line:#2f4352;--booked:#7f919e;--ok:#5ac49c;--bad:#ff8f7c;--accent:#7fb8dd}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--font)}
+main{max-width:640px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:1.6rem;margin:0 0 4px}
+.sub{color:var(--muted);margin:0 0 24px}
+form{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:20px;display:grid;gap:16px}
+label{display:grid;gap:4px;font-weight:600}
+input[type=datetime-local],input[type=number]{font:inherit;padding:10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);width:100%}
+.check{display:flex;gap:10px;align-items:center;font-weight:600}
+button{font:inherit;font-weight:600;padding:12px;border:0;border-radius:6px;background:var(--accent);color:#fff;cursor:pointer}
+@media (prefers-color-scheme:dark){button{color:#0b1217}}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+#out{margin-top:20px;padding:16px;border-radius:8px;border-left:6px solid var(--line);background:var(--panel)}
+#out.ok{border-color:var(--ok)}#out.bad{border-color:var(--bad)}
+#verdict{font-size:1.25rem;font-weight:700;margin:0}
+#out.ok #verdict{color:var(--ok)}#out.bad #verdict{color:var(--bad)}
+#reason{margin:4px 0 0}
+.day{margin-top:24px}
+.bar{position:relative;height:44px;background:var(--panel);border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg{position:absolute;top:0;bottom:0;display:flex;align-items:center;justify-content:center;font-size:.75rem;color:#fff;overflow:hidden}
+.seg.bk{background:var(--booked)}
+.seg.req{top:22px;background:var(--accent);opacity:.9}
+.seg.req.bad{background:var(--bad)}
+.seg.req.ok{background:var(--ok)}
+.scale{display:flex;justify-content:space-between;color:var(--muted);font-size:.8rem;margin-top:4px}
+ul{padding-left:18px;color:var(--muted)}
+</style>
+</head>
+<body>
+<main>
+  <h1>Room B-204</h1>
+  <p class="sub">Check whether the room is free. Fictional demo data only; bookings are never changed.</p>
+  <form id="f" novalidate>
+    <label>Start time <input id="start" type="datetime-local" value="2030-03-12T11:30"></label>
+    <label>Duration in minutes (1–120) <input id="dur" type="number" inputmode="numeric" value="60"></label>
+    <label class="check"><input id="blk" type="checkbox"> Room is blocked</label>
+    <button type="submit">Check availability</button>
+  </form>
+  <div id="out" role="status" aria-live="polite" hidden>
+    <p id="verdict"></p><p id="reason"></p>
+  </div>
+  <section class="day" aria-label="Bookings on 12 March 2030">
+    <h2 style="font-size:1.05rem;margin:0 0 8px">Bookings on 12 March 2030, 08:00–20:00</h2>
+    <div class="bar" id="bar"></div>
+    <div class="scale"><span>08:00</span><span>12:00</span><span>16:00</span><span>20:00</span></div>
+    <ul id="list"></ul>
+  </section>
+</main>
+<script src="rules.js"></script>
+<script>
+(function(){
+  var R = window.CampusRules, DAY0 = new Date("2030-03-12T08:00").getTime(), SPAN = 12*3600000;
+  var $ = function(id){ return document.getElementById(id); };
+  function seg(cls, s, e, text){
+    var d = document.createElement("div"); d.className = "seg " + cls;
+    var l = Math.max(0, (s-DAY0)/SPAN*100), r = Math.min(100, (e-DAY0)/SPAN*100);
+    if (r <= 0 || l >= 100) return null;
+    d.style.left = l + "%"; d.style.width = (r-l) + "%"; d.textContent = text || "";
+    return d;
+  }
+  function draw(req){
+    var bar = $("bar"); bar.textContent = "";
+    R.BOOKINGS.forEach(function(b){
+      var s = seg("bk", new Date(b.start).getTime(), new Date(b.end).getTime(), b.id); if (s) bar.appendChild(s);
+    });
+    if (req) { var q = seg("req " + req.cls, req.s, req.e, ""); if (q) bar.appendChild(q); }
+  }
+  R.BOOKINGS.forEach(function(b){
+    var li = document.createElement("li");
+    li.textContent = b.id + ": " + b.start.slice(11) + "–" + b.end.slice(11) + " " + b.title;  // textContent => no XSS
+    $("list").appendChild(li);
+  });
+  draw(null);
+  $("f").addEventListener("submit", function(ev){
+    ev.preventDefault();
+    var input = { start: $("start").value, durationMin: $("dur").value, blocked: $("blk").checked };
+    var r = R.check(input, R.BOOKINGS, new Date());
+    var out = $("out"); out.hidden = false;
+    out.className = r.available ? "ok" : "bad";
+    $("verdict").textContent = r.available ? "Available" : (r.code.indexOf("OVERLAP")===0 || r.code==="ROOM_BLOCKED" ? "Unavailable" : "Check your input");
+    $("reason").textContent = r.message + " [" + r.code + "]";
+    var s = new Date(input.start).getTime();
+    draw(isNaN(s) || Number(input.durationMin) <= 0 ? null : { s: s, e: s + Number(input.durationMin)*60000, cls: r.available ? "ok" : "bad" });
+  });
+})();
+</script>
+</body>
+</html>

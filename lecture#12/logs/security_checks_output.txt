@@ -1,0 +1,13 @@
+PASS no use of innerHTML
+PASS no use of outerHTML
+PASS no use of document.write
+PASS no use of eval(
+PASS no use of new Function
+PASS no use of insertAdjacentHTML
+PASS no external scripts, styles or links (no third-party dependencies)
+PASS no secrets or credentials in source
+PASS fuzzing (408 weird inputs): never throws, always returns a known reason code
+PASS markup in duration rejected
+PASS booking data is immutable (write attempt blocked)
+
+All security checks passed

@@ -1,0 +1,10 @@
+PASS T1 valid free interval -> Available  => OK | Available: the room is free for the whole requested time.
+PASS T2 overlap -> Unavailable  => OVERLAP | Unavailable: the time overlaps an existing booking.
+PASS T3 blocked room -> Unavailable  => ROOM_BLOCKED | Unavailable: the room is blocked.
+PASS T4 duration = 0 -> validation error  => DURATION_INVALID | Duration must be a whole number greater than 0 minutes.
+PASS T5 duration = 121 -> validation error  => DURATION_TOO_LONG | Duration must be at most 120 minutes.
+PASS T6 past start -> validation error  => PAST_START | The start time must be in the future.
+PASS T7 adjacent interval -> Available  => OK | Available: the room is free for the whole requested time.
+PASS T8 booking data unchanged after checks
+
+Result: 8 / 8 passed
